@@ -1,0 +1,78 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### Setup: Login Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}
+
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### [READ BY STUDIO + DERIVED QUERY FILTER] Ambil Kursi Studio 1 dengan Filter Tipe VIP -> 200 OK
+GET {{baseUrl}}/studios/1/seats?seatType=VIP&activeOnly=true
+
+### [CREATE] Tambah Kursi C1 ke Studio 1 -> 201 Created
+# @name createSeatC1
+POST {{baseUrl}}/studios/1/seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "rowLabel": "C",
+  "seatNumber": "C1",
+  "seatType": "REGULAR"
+}
+
+@seatC1Id = {{createSeatC1.response.body.$.id}}
+
+### [CREATE - DUPLICATE CONSTRAINT] Tambah Kursi C1 Lagi di Studio 1 -> 409 Conflict
+POST {{baseUrl}}/studios/1/seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "rowLabel": "C",
+  "seatNumber": "C1",
+  "seatType": "REGULAR"
+}
+
+### [PATCH STATUS] Nonaktifkan Kursi C1 -> 200 OK
+PATCH {{baseUrl}}/studios/1/seats/{{seatC1Id}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### [CREATE BULK] Tambah Banyak Kursi Sekaligus ke Studio 1 -> 201 Created
+# @name createSeatsBulk
+POST {{baseUrl}}/studios/1/seats/bulk
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seats": [
+    { "rowLabel": "C", "seatNumber": "C2", "seatType": "REGULAR" },
+    { "rowLabel": "C", "seatNumber": "C3", "seatType": "SWEETBOX" }
+  ]
+}
+
+@seatC2Id = {{createSeatsBulk.response.body.$[0].id}}
+@seatC3Id = {{createSeatsBulk.response.body.$[1].id}}
+
+### [CLEANUP] Hapus Kursi C1 -> 204 No Content
+DELETE {{baseUrl}}/studios/1/seats/{{seatC1Id}}
+Authorization: Bearer {{adminToken}}
+
+### [CLEANUP] Hapus Kursi C2 -> 204 No Content
+DELETE {{baseUrl}}/studios/1/seats/{{seatC2Id}}
+Authorization: Bearer {{adminToken}}
+
+### [CLEANUP] Hapus Kursi C3 -> 204 No Content
+DELETE {{baseUrl}}/studios/1/seats/{{seatC3Id}}
+Authorization: Bearer {{adminToken}}

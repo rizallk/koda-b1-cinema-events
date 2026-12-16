@@ -1,0 +1,27 @@
+spring:
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    locations:
+      - classpath:db/migration
+      - classpath:db/dev-migration
+
+logging:
+  level:
+    root: INFO
+    '[com.koda.kodacinema]': DEBUG
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    persist-authorization: true
+    display-request-duration: true
+    filter: true
+    try-it-out-enabled: true

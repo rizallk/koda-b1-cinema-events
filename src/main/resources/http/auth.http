@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### [REGISTER] Daftar Pengguna Baru -> 201 Created
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "cust.baru",
+  "fullName": "Customer Baru",
+  "email": "baru@kodacinema.local",
+  "phone": "081234567890",
+  "password": "Password123!"
+}
+
+### [LOGIN] Login Admin -> 200 OK
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}

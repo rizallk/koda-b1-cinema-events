@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### Setup: Login Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}
+
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### [READ ALL + DERIVED QUERY FILTER + PAGINATION] Filter Studio berdasarkan Cinema & Tipe -> 200 OK
+GET {{baseUrl}}/studios?cinemaId=1&studioType=IMAX&activeOnly=true&page=0&size=10
+
+### [READ BY CINEMA] Daftar Studio pada Cinema 1 -> 200 OK
+GET {{baseUrl}}/cinemas/1/studios?page=0&size=10
+
+### [CREATE] Buat Studio Baru pada Cinema 1 -> 201 Created
+# @name createStudio
+POST {{baseUrl}}/studios
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "cinemaId": 1,
+  "code": "DOLBY-01",
+  "name": "Dolby Atmos 1",
+  "studioType": "DOLBY_ATMOS",
+  "capacity": 80
+}
+
+@studioId = {{createStudio.response.body.$.id}}
+
+### [READ BY ID] Detail Studio -> 200 OK
+GET {{baseUrl}}/studios/{{studioId}}
+
+### [UPDATE] Update Studio -> 200 OK
+PUT {{baseUrl}}/studios/{{studioId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "cinemaId": 1,
+  "code": "DOLBY-01",
+  "name": "Dolby Atmos Premium 1",
+  "studioType": "DOLBY_ATMOS",
+  "capacity": 90
+}
+
+### [PATCH STATUS] Nonaktifkan Studio -> 200 OK
+PATCH {{baseUrl}}/studios/{{studioId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### [DELETE] Hapus Studio -> 204 No Content
+DELETE {{baseUrl}}/studios/{{studioId}}
+Authorization: Bearer {{adminToken}}

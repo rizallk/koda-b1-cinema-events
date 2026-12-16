@@ -1,0 +1,61 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### Setup: Login Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}
+
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### [READ ALL + PAGINATION + FILTER] Daftar Cinema -> 200 OK
+GET {{baseUrl}}/cinemas?city=Jakarta%20Pusat&activeOnly=true&page=0&size=10
+
+### [CREATE] Buat Cinema Baru -> 201 Created
+# @name createCinema
+POST {{baseUrl}}/cinemas
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "CGV-CP",
+  "name": "CGV Central Park",
+  "city": "Jakarta Barat",
+  "address": "Jl. Letjen S. Parman Kav. 28, Tanjung Duren Selatan",
+  "phone": "021-56985200"
+}
+
+@cinemaId = {{createCinema.response.body.$.id}}
+
+### [READ BY ID] Detail Cinema -> 200 OK
+GET {{baseUrl}}/cinemas/{{cinemaId}}
+
+### [UPDATE] Update Cinema -> 200 OK
+PUT {{baseUrl}}/cinemas/{{cinemaId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "CGV-CP",
+  "name": "CGV Cinemas Central Park",
+  "city": "Jakarta Barat",
+  "address": "Podomoro City, Jl. Letjen S. Parman Kav. 28",
+  "phone": "021-56985200"
+}
+
+### [PATCH STATUS] Nonaktifkan Cinema -> 200 OK
+PATCH {{baseUrl}}/cinemas/{{cinemaId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### [DELETE] Hapus Cinema -> 204 No Content
+DELETE {{baseUrl}}/cinemas/{{cinemaId}}
+Authorization: Bearer {{adminToken}}
