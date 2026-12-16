@@ -45,7 +45,9 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/v1/cinemas/**", "/api/v1/studios/**").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/cinemas/**", "/api/v1/studios/**", "/api/v1/movies/**",
+                "/api/v1/showtimes/**")
+            .permitAll()
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             .requestMatchers("/actuator/health/**").permitAll()
             .anyRequest().authenticated())

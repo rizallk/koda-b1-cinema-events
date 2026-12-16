@@ -6,8 +6,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.koda.kodacinema.studio.model.Studio;
+
+import jakarta.persistence.LockModeType;
 
 public interface StudioRepository extends JpaRepository<Studio, Long> {
 
@@ -47,4 +52,8 @@ public interface StudioRepository extends JpaRepository<Studio, Long> {
   boolean existsByCinemaIdAndCode(Long cinemaId, String code);
 
   boolean existsByCinemaIdAndCodeAndIdNot(Long cinemaId, String code, Long id);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT s FROM Studio s JOIN FETCH s.cinema WHERE s.id = :id")
+  Optional<Studio> findByIdForUpdate(@Param("id") Long id);
 }

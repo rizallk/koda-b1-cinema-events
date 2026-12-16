@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -16,14 +17,20 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import com.koda.kodacinema.user.exception.UserNotFoundException;
-import com.koda.kodacinema.user.exception.UserRuleViolationException;
 import com.koda.kodacinema.cinema.exception.CinemaNotFoundException;
 import com.koda.kodacinema.cinema.exception.CinemaRuleViolationException;
+import com.koda.kodacinema.movie.exception.MovieNotFoundException;
+import com.koda.kodacinema.movie.exception.MovieRuleViolationException;
+import com.koda.kodacinema.showtime.exception.ShowtimeNotFoundException;
+import com.koda.kodacinema.showtime.exception.ShowtimeRuleViolationException;
+import com.koda.kodacinema.showtime.exception.ShowtimeSeatNotFoundException;
+import com.koda.kodacinema.showtime.exception.ShowtimeSeatRuleViolationException;
 import com.koda.kodacinema.studio.exception.StudioNotFoundException;
 import com.koda.kodacinema.studio.exception.StudioRuleViolationException;
 import com.koda.kodacinema.studio.seat.exception.SeatNotFoundException;
 import com.koda.kodacinema.studio.seat.exception.SeatRuleViolationException;
+import com.koda.kodacinema.user.exception.UserNotFoundException;
+import com.koda.kodacinema.user.exception.UserRuleViolationException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -35,7 +42,10 @@ public class GlobalExceptionHandler {
       CinemaNotFoundException.class,
       StudioNotFoundException.class,
       SeatNotFoundException.class,
-      UserNotFoundException.class
+      UserNotFoundException.class,
+      MovieNotFoundException.class,
+      ShowtimeNotFoundException.class,
+      ShowtimeSeatNotFoundException.class
   })
   public ProblemDetail handleNotFound(RuntimeException ex, HttpServletRequest request) {
     return buildProblem(HttpStatus.NOT_FOUND, "Resource Not Found", ex.getMessage(), request);
@@ -78,12 +88,21 @@ public class GlobalExceptionHandler {
       StudioRuleViolationException.class,
       SeatRuleViolationException.class,
       UserRuleViolationException.class,
+      MovieRuleViolationException.class,
+      ShowtimeRuleViolationException.class,
+      ShowtimeSeatRuleViolationException.class,
+      ObjectOptimisticLockingFailureException.class,
       DataIntegrityViolationException.class
   })
   public ProblemDetail handleConflict(Exception ex, HttpServletRequest request) {
-    String detail = (ex instanceof DataIntegrityViolationException)
-        ? "Pelanggaran integritas data database (duplikasi atau referensi relasi tidak valid)"
-        : ex.getMessage();
+    String detail;
+    if (ex instanceof DataIntegrityViolationException) {
+      detail = "Pelanggaran integritas data database (duplikasi atau referensi relasi tidak valid)";
+    } else if (ex instanceof ObjectOptimisticLockingFailureException) {
+      detail = "Konflik pembaruan data bersamaan, silakan muat ulang status kursi terbaru";
+    } else {
+      detail = ex.getMessage();
+    }
     return buildProblem(HttpStatus.CONFLICT, "Conflict", detail, request);
   }
 

@@ -71,14 +71,18 @@ public class AuthService {
   public AuthDto.TokenResponse login(AuthDto.LoginRequest request) {
     User user = userRepository.findByUsername(request.usernameOrEmail().trim())
         .or(() -> userRepository.findByEmail(request.usernameOrEmail().trim().toLowerCase()))
-        .orElseThrow(() -> new BadCredentialsException("Kredensial tidak valid"));
+        .orElseThrow(() -> new BadCredentialsException("Username atau password salah"));
 
     if (!Boolean.TRUE.equals(user.getIsActive())) {
       throw new BadCredentialsException("Akun pengguna tidak aktif");
     }
 
-    authenticationManager.authenticate(
-        new UsernamePasswordAuthenticationToken(user.getUsername(), request.password()));
+    try {
+      authenticationManager.authenticate(
+          new UsernamePasswordAuthenticationToken(user.getUsername(), request.password()));
+    } catch (BadCredentialsException ex) {
+      throw new BadCredentialsException("Username atau password salah");
+    }
 
     Instant now = Instant.now();
     List<String> roleCodes = user.getRoles().stream()

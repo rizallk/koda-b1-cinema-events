@@ -10,10 +10,11 @@ Content-Type: application/json
   "password": "password"
 }
 
+###
 @adminToken = {{loginAdmin.response.body.$.accessToken}}
 
 ### [READ ALL + PAGINATION + FILTER] Daftar Cinema -> 200 OK
-GET {{baseUrl}}/cinemas?city=Jakarta%20Pusat&activeOnly=true&page=0&size=10
+GET {{baseUrl}}/cinemas?&activeOnly=true&page=0&size=10
 
 ### [CREATE] Buat Cinema Baru -> 201 Created
 # @name createCinema
@@ -29,7 +30,9 @@ Content-Type: application/json
   "phone": "021-56985200"
 }
 
-@cinemaId = {{createCinema.response.body.$.id}}
+###
+# @cinemaId = {{createCinema.response.body.$.id}}
+@cinemaId = 4
 
 ### [READ BY ID] Detail Cinema -> 200 OK
 GET {{baseUrl}}/cinemas/{{cinemaId}}

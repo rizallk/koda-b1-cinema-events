@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### Setup: Login Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### [READ ALL + JPQL FILTER + PAGINATION + SORTING + DTO PROJECTION] -> 200 OK
+# GET {{baseUrl}}/showtimes?city=Jakarta%20Pusat&status=SCHEDULED&page=0&size=10&sort=startTime,asc
+GET {{baseUrl}}/showtimes
+
+### [CREATE SHOWTIME + AUTO SEAT INVENTORY] -> 201 Created
+# @name createShowtime
+POST {{baseUrl}}/showtimes
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "movieId": 1,
+  "studioId": 1,
+  "startTime": "2026-12-21T13:00:00+07:00",
+  "basePrice": 55000
+}
+
+###
+@showtimeId = {{createShowtime.response.body.$.id}}
+
+### [CREATE OVERLAPPING SHOWTIME] Jadwal Bentrok di Studio 1 -> 409 Conflict
+POST {{baseUrl}}/showtimes
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "movieId": 2,
+  "studioId": 1,
+  "startTime": "2026-12-21T14:30:00+07:00",
+  "basePrice": 50000
+}
+
+### [GET SEAT AVAILABILITY] Cek Ketersediaan Kursi per Jadwal -> 200 OK
+GET {{baseUrl}}/showtimes/{{showtimeId}}/seats

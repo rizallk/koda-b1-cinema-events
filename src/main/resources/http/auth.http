@@ -20,3 +20,12 @@ Content-Type: application/json
   "usernameOrEmail": "admin.cinema",
   "password": "password"
 }
+
+### [LOGIN] Login Customer -> 200 OK
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "cust.baru",
+  "password": "Password"
+}

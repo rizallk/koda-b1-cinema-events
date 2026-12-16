@@ -10,6 +10,7 @@ Content-Type: application/json
   "password": "password"
 }
 
+###
 @adminToken = {{loginAdmin.response.body.$.accessToken}}
 
 ### [READ BY STUDIO + DERIVED QUERY FILTER] Ambil Kursi Studio 1 dengan Filter Tipe VIP -> 200 OK
@@ -27,6 +28,7 @@ Content-Type: application/json
   "seatType": "REGULAR"
 }
 
+###
 @seatC1Id = {{createSeatC1.response.body.$.id}}
 
 ### [CREATE - DUPLICATE CONSTRAINT] Tambah Kursi C1 Lagi di Studio 1 -> 409 Conflict
@@ -62,6 +64,7 @@ Content-Type: application/json
   ]
 }
 
+###
 @seatC2Id = {{createSeatsBulk.response.body.$[0].id}}
 @seatC3Id = {{createSeatsBulk.response.body.$[1].id}}
 

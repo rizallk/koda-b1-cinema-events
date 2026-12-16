@@ -10,6 +10,7 @@ Content-Type: application/json
   "password": "password"
 }
 
+###
 @adminToken = {{loginAdmin.response.body.$.accessToken}}
 
 ### [READ ALL + DERIVED QUERY FILTER + PAGINATION] Filter Studio berdasarkan Cinema & Tipe -> 200 OK
@@ -32,6 +33,7 @@ Content-Type: application/json
   "capacity": 80
 }
 
+###
 @studioId = {{createStudio.response.body.$.id}}
 
 ### [READ BY ID] Detail Studio -> 200 OK
