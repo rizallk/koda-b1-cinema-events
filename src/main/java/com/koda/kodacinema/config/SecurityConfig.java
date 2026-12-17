@@ -62,6 +62,8 @@ public class SecurityConfig {
             .permitAll()
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             .requestMatchers("/actuator/health/**").permitAll()
+            .requestMatchers("/api/v1/bookings/expire-cleanup").hasAnyRole("CINEMA_ADMIN", "SUPER_ADMIN")
+            .requestMatchers("/api/v1/bookings/**").authenticated()
             .anyRequest().authenticated())
         .oauth2ResourceServer(oauth2 -> oauth2
             .authenticationEntryPoint(entryPoint)

@@ -1,0 +1,84 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### 1. Login Customer Rizal
+# @name loginRizal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "cust.rizal",
+  "password": "password"
+}
+
+###
+@rizalToken = {{loginRizal.response.body.$.accessToken}}
+
+### 2. Login Customer Nadia
+# @name loginNadia
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "cust.nadia",
+  "password": "password"
+}
+
+###
+@nadiaToken = {{loginNadia.response.body.$.accessToken}}
+
+### 3. Login Cinema Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "password"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### 4. Create Booking - Rizal memesan kursi 1 & 2 sekaligus (Multi-Seat Booking)
+# @name createBooking
+POST {{baseUrl}}/bookings
+Authorization: Bearer {{rizalToken}}
+Content-Type: application/json
+
+{
+  "showtimeId": 1,
+  "showtimeSeatIds": [1, 2]
+}
+
+###
+@bookingId = {{createBooking.response.body.$.id}}
+
+### 5. Double Booking Prevention - Nadia mencoba memesan kursi yang sama (Kursi 1) -> Harus 409 Conflict / HELD
+POST {{baseUrl}}/bookings
+Authorization: Bearer {{nadiaToken}}
+Content-Type: application/json
+
+{
+  "showtimeId": 1,
+  "showtimeSeatIds": [1]
+}
+
+### 6. Get Detail Booking Rizal (Pemilik Sah) -> 200 OK
+GET {{baseUrl}}/bookings/{{bookingId}}
+Authorization: Bearer {{rizalToken}}
+
+### 7. Resource Ownership Validation - Nadia mencoba melihat booking Rizal -> 403 Forbidden
+GET {{baseUrl}}/bookings/{{bookingId}}
+Authorization: Bearer {{nadiaToken}}
+
+### 8. Resource Ownership Validation - Admin diperbolehkan melihat booking Rizal -> 200 OK
+GET {{baseUrl}}/bookings/{{bookingId}}
+Authorization: Bearer {{adminToken}}
+
+### 9. Bayar Booking -> 200 OK (Status PAID, Kursi BOOKED)
+POST {{baseUrl}}/bookings/{{bookingId}}/pay
+Authorization: Bearer {{rizalToken}}
+
+### 10. Admin Run Expiration Cleanup -> 200 OK
+POST {{baseUrl}}/bookings/expire-cleanup
+Authorization: Bearer {{adminToken}}

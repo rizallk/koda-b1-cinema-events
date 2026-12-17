@@ -33,7 +33,8 @@ public class Role {
 
   public enum RoleCode {
     CUSTOMER,
-    ADMIN
+    CINEMA_ADMIN,
+    SUPER_ADMIN
   }
 
   @Id

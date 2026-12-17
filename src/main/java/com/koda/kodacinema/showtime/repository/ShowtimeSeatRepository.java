@@ -5,12 +5,15 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.koda.kodacinema.showtime.dto.ShowtimeSeatDto;
 import com.koda.kodacinema.showtime.model.ShowtimeSeat;
 import com.koda.kodacinema.studio.seat.model.Seat;
+
+import jakarta.persistence.LockModeType;
 
 public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long> {
 
@@ -19,6 +22,11 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
 
   @EntityGraph(attributePaths = { "seat" })
   List<ShowtimeSeat> findByShowtimeIdAndIdIn(Long showtimeId, List<Long> ids);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT ss FROM ShowtimeSeat ss JOIN FETCH ss.seat WHERE ss.id IN :ids AND ss.showtime.id = :showtimeId")
+  List<ShowtimeSeat> findWithLockByIdInAndShowtimeId(@Param("ids") List<Long> ids,
+      @Param("showtimeId") Long showtimeId);
 
   long countByShowtimeId(Long showtimeId);
 
@@ -34,7 +42,7 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
           seat.rowLabel,
           seat.seatNumber,
           seat.seatType,
-          ss.price,
+      ss.price,
           ss.status,
           ss.reservedUntil
       )

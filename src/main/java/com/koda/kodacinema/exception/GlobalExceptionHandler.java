@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.koda.kodacinema.booking.exception.BookingNotFoundException;
+import com.koda.kodacinema.booking.exception.BookingRuleViolationException;
 import com.koda.kodacinema.cinema.exception.CinemaNotFoundException;
 import com.koda.kodacinema.cinema.exception.CinemaRuleViolationException;
 import com.koda.kodacinema.movie.exception.MovieNotFoundException;
@@ -45,7 +47,8 @@ public class GlobalExceptionHandler {
       UserNotFoundException.class,
       MovieNotFoundException.class,
       ShowtimeNotFoundException.class,
-      ShowtimeSeatNotFoundException.class
+      ShowtimeSeatNotFoundException.class,
+      BookingNotFoundException.class
   })
   public ProblemDetail handleNotFound(RuntimeException ex, HttpServletRequest request) {
     return buildProblem(HttpStatus.NOT_FOUND, "Resource Not Found", ex.getMessage(), request);
@@ -91,6 +94,7 @@ public class GlobalExceptionHandler {
       MovieRuleViolationException.class,
       ShowtimeRuleViolationException.class,
       ShowtimeSeatRuleViolationException.class,
+      BookingRuleViolationException.class,
       ObjectOptimisticLockingFailureException.class,
       DataIntegrityViolationException.class
   })

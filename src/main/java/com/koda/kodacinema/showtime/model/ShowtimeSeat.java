@@ -39,6 +39,7 @@ public class ShowtimeSeat {
   public enum SeatAvailabilityStatus {
     AVAILABLE,
     RESERVED,
+    HELD,
     BOOKED,
     BLOCKED
   }
