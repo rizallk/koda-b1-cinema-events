@@ -35,6 +35,10 @@ kodacinema:
   cors:
     allowed-origins:
       - "http://localhost:5173"
+  jwt:
+    issuer: ${JWT_ISSUER:kodacinema-api}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+    secret-base64: ${JWT_SECRET_BASE64}
 
 springdoc:
   api-docs:

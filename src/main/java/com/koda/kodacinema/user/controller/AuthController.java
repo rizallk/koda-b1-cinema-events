@@ -2,6 +2,9 @@ package com.koda.kodacinema.user.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,5 +39,11 @@ public class AuthController {
   @PostMapping("/login")
   public ResponseEntity<AuthDto.TokenResponse> login(@Valid @RequestBody AuthDto.LoginRequest request) {
     return ResponseEntity.ok(authService.login(request));
+  }
+
+  @Operation(summary = "Get Data Pengguna yang Sedang Login (JWT)")
+  @GetMapping("/me")
+  public ResponseEntity<AuthDto.CurrentUserResponse> me(@AuthenticationPrincipal Jwt jwt) {
+    return ResponseEntity.ok(authService.getCurrentUser(jwt));
   }
 }

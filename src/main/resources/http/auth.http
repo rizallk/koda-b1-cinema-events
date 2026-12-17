@@ -1,18 +1,31 @@
 @baseUrl = http://localhost:9098/api/v1
 
-### [REGISTER] Daftar Pengguna Baru -> 201 Created
+### [REGISTER] Daftar Pengguna Baru (Default Role: CUSTOMER) -> 201 Created
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "anto.cust",
+  "fullName": "Anto Pandelaki",
+  "email": "baru@kodacinema.gmail",
+  "phone": "081234567890",
+  "password": "Password123!"
+}
+
+### [REGISTER - DUPLICATE] Username/Email Sudah Ada -> 409 Conflict
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
   "username": "cust.baru",
-  "fullName": "Customer Baru",
+  "fullName": "Customer Duplikat",
   "email": "baru@kodacinema.local",
-  "phone": "081234567890",
+  "phone": "081234567891",
   "password": "Password123!"
 }
 
 ### [LOGIN] Login Admin -> 200 OK
+# @name loginAdmin
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -21,11 +34,55 @@ Content-Type: application/json
   "password": "password"
 }
 
-### [LOGIN] Login Customer -> 200 OK
+###
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+### [LOGIN] Login Customer (Hasil Register) -> 200 OK
+# @name loginCustomer
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "usernameOrEmail": "cust.baru",
-  "password": "Password"
+  "usernameOrEmail": "anto.cust",
+  "password": "Password123!"
+}
+
+###
+@customerToken = {{loginCustomer.response.body.$.accessToken}}
+
+### [LOGIN - WRONG PASSWORD] Kredensial Salah -> 401 Unauthorized
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "admin.cinema",
+  "password": "salahpassword"
+}
+
+### [ME - CUSTOMER] Get Current User dengan Token Customer -> 200 OK
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{customerToken}}
+
+### [ME - ADMIN] Get Current User dengan Token Admin -> 200 OK
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{adminToken}}
+
+### [ME - NO TOKEN] Tanpa Authorization Header -> 401 Unauthorized
+GET {{baseUrl}}/auth/me
+
+### [ME - INVALID TOKEN] Token Palsu / Malformed -> 401 Unauthorized
+GET {{baseUrl}}/auth/me
+Authorization: Bearer invalid.jwt.token
+
+### [RBAC - FORBIDDEN] Customer Akses Endpoint ADMIN -> 403 Forbidden
+POST {{baseUrl}}/cinemas
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "code": "CGV-RBAC",
+  "name": "CGV Test RBAC",
+  "city": "Jakarta",
+  "address": "Jl. RBAC Test No. 1",
+  "phone": "021-1234567"
 }

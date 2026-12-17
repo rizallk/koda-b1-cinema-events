@@ -17,6 +17,10 @@ logging:
   level:
     root: WARN
 
-cinema:
+kodacinema:
   pagination:
     max-page-size: 50
+  jwt:
+    issuer: kodacinema-api-test
+    expiration-seconds: 3600
+    secret-base64: ${JWT_SECRET_BASE64:QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=}

@@ -1,5 +1,6 @@
 package com.koda.kodacinema.user.dto;
 
+import java.time.OffsetDateTime;
 import java.util.Set;
 
 import jakarta.validation.constraints.Email;
@@ -36,5 +37,17 @@ public final class AuthDto {
       String fullName,
       String email,
       Set<String> roles) {
+  }
+
+  public record CurrentUserResponse(
+      Long id,
+      String username,
+      String fullName,
+      String email,
+      String phone,
+      Boolean isActive,
+      Set<String> roles,
+      OffsetDateTime createdAt,
+      OffsetDateTime updatedAt) {
   }
 }

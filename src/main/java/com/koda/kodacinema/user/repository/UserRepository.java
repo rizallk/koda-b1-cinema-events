@@ -9,6 +9,9 @@ import com.koda.kodacinema.user.model.User;
 
 public interface UserRepository extends JpaRepository<User, Long> {
   @EntityGraph(attributePaths = "roles")
+  Optional<User> findWithRolesById(Long id);
+
+  @EntityGraph(attributePaths = "roles")
   Optional<User> findByUsername(String username);
 
   @EntityGraph(attributePaths = "roles")
