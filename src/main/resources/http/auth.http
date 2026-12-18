@@ -43,8 +43,8 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "usernameOrEmail": "anto.cust",
-  "password": "Password123!"
+  "usernameOrEmail": "cust.rizal",
+  "password": "password"
 }
 
 ###

@@ -30,6 +30,10 @@ logging:
     level: "%5p [correlationId=%X{correlationId:-none}]"
 
 kodacinema:
+  notification:
+    base-url: ${NOTIFICATION_BASE_URL:http://127.0.0.1:9097}
+    connect-timeout-ms: 300
+    read-timeout-ms: 700
   pagination:
     max-page-size: 100
   cors:

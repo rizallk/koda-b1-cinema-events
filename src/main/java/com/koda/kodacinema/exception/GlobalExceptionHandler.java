@@ -23,6 +23,7 @@ import com.koda.kodacinema.cinema.exception.CinemaNotFoundException;
 import com.koda.kodacinema.cinema.exception.CinemaRuleViolationException;
 import com.koda.kodacinema.movie.exception.MovieNotFoundException;
 import com.koda.kodacinema.movie.exception.MovieRuleViolationException;
+import com.koda.kodacinema.notification.exception.NotificationException;
 import com.koda.kodacinema.showtime.exception.ShowtimeNotFoundException;
 import com.koda.kodacinema.showtime.exception.ShowtimeRuleViolationException;
 import com.koda.kodacinema.showtime.exception.ShowtimeSeatNotFoundException;
@@ -108,6 +109,11 @@ public class GlobalExceptionHandler {
       detail = ex.getMessage();
     }
     return buildProblem(HttpStatus.CONFLICT, "Conflict", detail, request);
+  }
+
+  @ExceptionHandler(NotificationException.class)
+  public ProblemDetail handleNotification(NotificationException ex, HttpServletRequest request) {
+    return buildProblem(ex.getStatus(), "Notification Error", ex.getMessage(), request);
   }
 
   private ProblemDetail buildProblem(HttpStatus status, String title, String detail, HttpServletRequest request) {

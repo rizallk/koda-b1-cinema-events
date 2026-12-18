@@ -19,6 +19,8 @@ import com.koda.kodacinema.booking.exception.BookingRuleViolationException;
 import com.koda.kodacinema.booking.model.Booking;
 import com.koda.kodacinema.booking.model.BookingItem;
 import com.koda.kodacinema.booking.repository.BookingRepository;
+import com.koda.kodacinema.notification.client.BookingNotificationClient;
+import com.koda.kodacinema.notification.dto.NotificationStatus;
 import com.koda.kodacinema.showtime.exception.ShowtimeNotFoundException;
 import com.koda.kodacinema.showtime.model.Showtime;
 import com.koda.kodacinema.showtime.model.ShowtimeSeat;
@@ -43,14 +45,8 @@ public class BookingService {
   private final ShowtimeRepository showtimeRepository;
   private final ShowtimeSeatRepository showtimeSeatRepository;
   private final UserRepository userRepository;
+  private final BookingNotificationClient bookingNotificationClient;
 
-  /**
-   * Implementasi Pemesanan Satu atau Beberapa Kursi dalam Satu Booking
-   * Menggunakan @Transactional + Pessimistic Locking untuk mencegah double
-   * booking.
-   * Status awal kursi diubah menjadi HELD.
-   * Status awal booking diubah menjadi PENDING_PAYMENT.
-   */
   @Transactional
   public BookingDto.Response createBooking(BookingDto.CreateRequest request, String username) {
     User user = userRepository.findByUsername(username)
@@ -264,5 +260,18 @@ public class BookingService {
       code = "BK-" + num;
     } while (bookingRepository.existsByBookingCode(code));
     return code;
+  }
+
+  public NotificationStatus getNotificationStatus(
+      Long bookingId,
+      String eventId,
+      String username,
+      Set<String> roles) {
+    Booking booking = bookingRepository.findWithDetailsById(bookingId)
+        .orElseThrow(() -> new BookingNotFoundException("Booking dengan ID " + bookingId + " tidak ditemukan"));
+
+    validateOwnership(booking, username, roles);
+
+    return bookingNotificationClient.getStatus(eventId);
   }
 }

@@ -75,6 +75,17 @@ Authorization: Bearer {{nadiaToken}}
 GET {{baseUrl}}/bookings/{{bookingId}}
 Authorization: Bearer {{adminToken}}
 
+### 8b. Cek Status Notifikasi Booking (Read-only) -> 200 OK (QUEUED) atau 502 (jika status hilang)
+GET {{baseUrl}}/bookings/{{bookingId}}/notifications/EVT-42
+Authorization: Bearer {{rizalToken}}
+
+### 8c. Pastikan Booking Tetap PENDING_PAYMENT
+GET {{baseUrl}}/bookings/{{bookingId}}
+Authorization: Bearer {{rizalToken}}
+
+### 8d. Pastikan Kursi Tetap HELD
+GET {{baseUrl}}/showtimes/1/seats
+
 ### 9. Bayar Booking -> 200 OK (Status PAID, Kursi BOOKED)
 POST {{baseUrl}}/bookings/{{bookingId}}/pay
 Authorization: Bearer {{rizalToken}}

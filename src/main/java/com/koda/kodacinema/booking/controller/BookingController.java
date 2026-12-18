@@ -21,10 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.koda.kodacinema.booking.dto.BookingDto;
 import com.koda.kodacinema.booking.service.BookingService;
+import com.koda.kodacinema.notification.dto.NotificationStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Bookings", description = "Manajemen pemesanan tiket bioskop (Booking & Transaction Management)")
@@ -102,5 +104,16 @@ public class BookingController {
     return roles.stream()
         .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
         .collect(Collectors.toUnmodifiableSet());
+  }
+
+  @Operation(summary = "Cek Status Notifikasi Booking (Read-only, tidak mengubah status booking/kursi)")
+  @GetMapping("/{id}/notifications/{eventId}")
+  @PreAuthorize("hasAnyRole('CUSTOMER', 'CINEMA_ADMIN', 'SUPER_ADMIN')")
+  public ResponseEntity<NotificationStatus> getNotificationStatus(
+      @PathVariable Long id,
+      @PathVariable @Pattern(regexp = "EVT-[A-Z0-9]{1,48}") String eventId,
+      @AuthenticationPrincipal Jwt jwt) {
+    Set<String> roles = getRolesFromJwt(jwt);
+    return ResponseEntity.ok(bookingService.getNotificationStatus(id, eventId, jwt.getSubject(), roles));
   }
 }

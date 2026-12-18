@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:9098/api/v1
+
+### [LOGIN] Login Customer (Hasil Register) -> 200 OK
+# @name loginCustomer
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "cust.rizal",
+  "password": "password"
+}
+
+###
+@customerToken = {{loginCustomer.response.body.$.accessToken}}
+
+### NOTIFIKASI
+GET {{baseUrl}}/demo/notifications/EVT-42
+Authorization: Bearer {{customerToken}}
+
+### KIRIM NOTIFIKASI
+POST {{baseUrl}}/demo/notifications
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "eventId": "EVT-101",
+  "recipientRef": "User-50",
+  "template": "BOOKING_RESERVATION_HELD"
+}

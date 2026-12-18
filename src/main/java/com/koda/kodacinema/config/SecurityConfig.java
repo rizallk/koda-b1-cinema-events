@@ -60,6 +60,8 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.GET, "/api/v1/cinemas/**", "/api/v1/studios/**", "/api/v1/movies/**",
                 "/api/v1/showtimes/**")
             .permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/demo/**").hasRole("CUSTOMER")
+            .requestMatchers(HttpMethod.POST, "/api/v1/demo/**").hasRole("CUSTOMER")
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             .requestMatchers("/actuator/health/**").permitAll()
             .requestMatchers("/api/v1/bookings/expire-cleanup").hasAnyRole("CINEMA_ADMIN", "SUPER_ADMIN")
