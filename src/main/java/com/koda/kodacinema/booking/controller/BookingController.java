@@ -1,5 +1,6 @@
 package com.koda.kodacinema.booking.controller;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.koda.kodacinema.booking.dto.BookingDto;
 import com.koda.kodacinema.booking.service.BookingService;
+import com.koda.kodacinema.notification.dto.BookingNotificationDto;
 import com.koda.kodacinema.notification.dto.NotificationStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -115,5 +117,15 @@ public class BookingController {
       @AuthenticationPrincipal Jwt jwt) {
     Set<String> roles = getRolesFromJwt(jwt);
     return ResponseEntity.ok(bookingService.getNotificationStatus(id, eventId, jwt.getSubject(), roles));
+  }
+
+  @Operation(summary = "Get Daftar Catatan Notifikasi Lokal Booking")
+  @GetMapping("/{id}/notifications")
+  @PreAuthorize("hasAnyRole('CUSTOMER', 'CINEMA_ADMIN', 'SUPER_ADMIN')")
+  public ResponseEntity<List<BookingNotificationDto.Response>> getBookingNotifications(
+      @PathVariable Long id,
+      @AuthenticationPrincipal Jwt jwt) {
+    Set<String> roles = getRolesFromJwt(jwt);
+    return ResponseEntity.ok(bookingService.getBookingNotifications(id, jwt.getSubject(), roles));
   }
 }

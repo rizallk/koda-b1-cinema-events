@@ -34,6 +34,9 @@ kodacinema:
     base-url: ${NOTIFICATION_BASE_URL:http://127.0.0.1:9097}
     connect-timeout-ms: 300
     read-timeout-ms: 700
+    reconciliation-enabled: true
+    reconciliation-delay-ms: 30000
+    max-reconciliation-attempts: 5
   pagination:
     max-page-size: 100
   cors:

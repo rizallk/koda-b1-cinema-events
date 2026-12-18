@@ -18,6 +18,8 @@ logging:
     root: WARN
 
 kodacinema:
+  notification:
+    reconciliation-enabled: false
   pagination:
     max-page-size: 50
   jwt:

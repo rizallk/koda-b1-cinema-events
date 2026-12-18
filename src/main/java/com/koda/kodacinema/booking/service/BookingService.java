@@ -5,8 +5,10 @@ import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,13 +16,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.koda.kodacinema.booking.dto.BookingDto;
+import com.koda.kodacinema.booking.event.BookingHeld;
 import com.koda.kodacinema.booking.exception.BookingNotFoundException;
 import com.koda.kodacinema.booking.exception.BookingRuleViolationException;
 import com.koda.kodacinema.booking.model.Booking;
 import com.koda.kodacinema.booking.model.BookingItem;
 import com.koda.kodacinema.booking.repository.BookingRepository;
 import com.koda.kodacinema.notification.client.BookingNotificationClient;
+import com.koda.kodacinema.notification.dto.BookingNotificationDto;
 import com.koda.kodacinema.notification.dto.NotificationStatus;
+import com.koda.kodacinema.notification.model.BookingNotification;
+import com.koda.kodacinema.notification.repository.BookingNotificationRepository;
 import com.koda.kodacinema.showtime.exception.ShowtimeNotFoundException;
 import com.koda.kodacinema.showtime.model.Showtime;
 import com.koda.kodacinema.showtime.model.ShowtimeSeat;
@@ -39,6 +45,7 @@ import lombok.extern.slf4j.Slf4j;
 public class BookingService {
 
   private static final int EXPIRATION_MINUTES = 10;
+  private static final String TEMPLATE_BOOKING_HELD = "BOOKING_HELD";
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private final BookingRepository bookingRepository;
@@ -46,6 +53,8 @@ public class BookingService {
   private final ShowtimeSeatRepository showtimeSeatRepository;
   private final UserRepository userRepository;
   private final BookingNotificationClient bookingNotificationClient;
+  private final BookingNotificationRepository bookingNotificationRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Transactional
   public BookingDto.Response createBooking(BookingDto.CreateRequest request, String username) {
@@ -65,8 +74,6 @@ public class BookingService {
       throw new BookingRuleViolationException("Harus memilih minimal satu kursi untuk dipesan");
     }
 
-    // LOCKING: Gunakan PESSIMISTIC_WRITE lock pada baris kursi terpilih untuk
-    // mencegah double booking
     List<ShowtimeSeat> seats = showtimeSeatRepository.findWithLockByIdInAndShowtimeId(seatIds, showtime.getId());
 
     if (seats.size() != seatIds.stream().distinct().count()) {
@@ -92,7 +99,6 @@ public class BookingService {
             "Kursi " + seat.getSeat().getSeatNumber() + " tidak tersedia (status saat ini: " + seat.getStatus() + ")");
       }
 
-      // Ubah status kursi dari AVAILABLE menjadi HELD
       seat.setStatus(ShowtimeSeat.SeatAvailabilityStatus.HELD);
       seat.setReservedUntil(expiresAt);
       showtimeSeatRepository.save(seat);
@@ -111,8 +117,35 @@ public class BookingService {
     booking.setBookingItems(items);
 
     Booking savedBooking = bookingRepository.save(booking);
-    log.info("[Booking] Berhasil membuat booking {} dengan total {} kursi, kode: {}",
-        savedBooking.getId(), items.size(), savedBooking.getBookingCode());
+
+    // Simpan catatan notifikasi PENDING dan terbitkan event dalam 1 transaksi yang
+    // sama
+    String eventId = buildEventId(savedBooking.getBookingCode());
+    String recipientRef = "User-" + user.getId();
+
+    BookingNotification notification = BookingNotification.builder()
+        .booking(savedBooking)
+        .eventId(eventId)
+        .recipientRef(recipientRef)
+        .template(TEMPLATE_BOOKING_HELD)
+        .status(BookingNotification.NotificationDeliveryStatus.PENDING)
+        .attemptCount(0)
+        .checkCount(0)
+        .build();
+    bookingNotificationRepository.save(notification);
+
+    eventPublisher.publishEvent(new BookingHeld(
+        savedBooking.getId(),
+        savedBooking.getBookingCode(),
+        eventId,
+        recipientRef,
+        TEMPLATE_BOOKING_HELD,
+        savedBooking.getTotalAmount(),
+        savedBooking.getExpiresAt(),
+        items.size()));
+
+    log.info("[Booking] Berhasil membuat booking {} dengan total {} kursi, kode: {}, eventId: {}",
+        savedBooking.getId(), items.size(), savedBooking.getBookingCode(), eventId);
 
     return BookingDto.Response.from(savedBooking);
   }
@@ -133,10 +166,7 @@ public class BookingService {
     Booking booking = bookingRepository.findWithDetailsById(id)
         .orElseThrow(() -> new BookingNotFoundException("Booking dengan ID " + id + " tidak ditemukan"));
 
-    // Resource Ownership Validation
     validateOwnership(booking, username, roles);
-
-    // On-demand Booking Expiration Check
     checkAndHandleExpiration(booking);
 
     return BookingDto.Response.from(booking);
@@ -201,9 +231,6 @@ public class BookingService {
     return BookingDto.Response.from(saved);
   }
 
-  /**
-   * Booking Expiration Cleanup Task
-   */
   @Transactional
   public int cleanupExpiredBookings() {
     OffsetDateTime now = OffsetDateTime.now();
@@ -223,12 +250,37 @@ public class BookingService {
     return count;
   }
 
-  /**
-   * Resource Ownership Validation
-   */
+  @Transactional(readOnly = true)
+  public List<BookingNotificationDto.Response> getBookingNotifications(
+      Long bookingId,
+      String username,
+      Set<String> roles) {
+    Booking booking = bookingRepository.findWithDetailsById(bookingId)
+        .orElseThrow(() -> new BookingNotFoundException("Booking dengan ID " + bookingId + " tidak ditemukan"));
+
+    validateOwnership(booking, username, roles);
+
+    return bookingNotificationRepository.findByBookingIdOrderByCreatedAtDesc(bookingId).stream()
+        .map(BookingNotificationDto.Response::from)
+        .toList();
+  }
+
+  public NotificationStatus getNotificationStatus(
+      Long bookingId,
+      String eventId,
+      String username,
+      Set<String> roles) {
+    Booking booking = bookingRepository.findWithDetailsById(bookingId)
+        .orElseThrow(() -> new BookingNotFoundException("Booking dengan ID " + bookingId + " tidak ditemukan"));
+
+    validateOwnership(booking, username, roles);
+
+    return bookingNotificationClient.getStatus(eventId);
+  }
+
   private void validateOwnership(Booking booking, String currentUsername, Set<String> roles) {
     if (roles.contains("ROLE_SUPER_ADMIN") || roles.contains("ROLE_CINEMA_ADMIN")) {
-      return; // Admin memiliki hak akses penuh
+      return;
     }
     if (!booking.getUser().getUsername().equals(currentUsername)) {
       throw new AccessDeniedException("Anda tidak memiliki akses ke data pemesanan ini");
@@ -262,16 +314,7 @@ public class BookingService {
     return code;
   }
 
-  public NotificationStatus getNotificationStatus(
-      Long bookingId,
-      String eventId,
-      String username,
-      Set<String> roles) {
-    Booking booking = bookingRepository.findWithDetailsById(bookingId)
-        .orElseThrow(() -> new BookingNotFoundException("Booking dengan ID " + bookingId + " tidak ditemukan"));
-
-    validateOwnership(booking, username, roles);
-
-    return bookingNotificationClient.getStatus(eventId);
+  private String buildEventId(String bookingCode) {
+    return "EVT-" + bookingCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
   }
 }

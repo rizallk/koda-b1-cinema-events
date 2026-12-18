@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -15,17 +16,23 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 
 import com.koda.kodacinema.booking.dto.BookingDto;
+import com.koda.kodacinema.booking.event.BookingHeld;
 import com.koda.kodacinema.booking.exception.BookingRuleViolationException;
 import com.koda.kodacinema.booking.model.Booking;
 import com.koda.kodacinema.booking.repository.BookingRepository;
 import com.koda.kodacinema.cinema.model.Cinema;
 import com.koda.kodacinema.movie.model.Movie;
+import com.koda.kodacinema.notification.client.BookingNotificationClient;
+import com.koda.kodacinema.notification.model.BookingNotification;
+import com.koda.kodacinema.notification.repository.BookingNotificationRepository;
 import com.koda.kodacinema.showtime.model.Showtime;
 import com.koda.kodacinema.showtime.model.ShowtimeSeat;
 import com.koda.kodacinema.showtime.repository.ShowtimeRepository;
@@ -46,12 +53,18 @@ class BookingServiceTest {
   private ShowtimeSeatRepository showtimeSeatRepository;
   @Mock
   private UserRepository userRepository;
+  @Mock
+  private BookingNotificationClient bookingNotificationClient;
+  @Mock
+  private BookingNotificationRepository bookingNotificationRepository;
+  @Mock
+  private ApplicationEventPublisher eventPublisher;
 
   @InjectMocks
   private BookingService bookingService;
 
   @Test
-  @DisplayName("Create Booking: Berhasil memesan multi-kursi, status berubah HELD dan booking PENDING_PAYMENT")
+  @DisplayName("Create Booking: simpan notifikasi PENDING dan terbitkan event BookingHeld")
   void createBooking_ShouldSucceed_WhenAvailable() {
     User user = User.builder().id(1L).username("cust.rizal").fullName("Rizal").build();
     Movie movie = Movie.builder().id(1L).title("Interstellar").build();
@@ -92,11 +105,22 @@ class BookingServiceTest {
     assertThat(response.totalAmount()).isEqualByComparingTo("100000");
     assertThat(sSeat1.getStatus()).isEqualTo(ShowtimeSeat.SeatAvailabilityStatus.HELD);
     assertThat(sSeat2.getStatus()).isEqualTo(ShowtimeSeat.SeatAvailabilityStatus.HELD);
-    verify(bookingRepository).save(any(Booking.class));
+
+    ArgumentCaptor<BookingNotification> notifCaptor = ArgumentCaptor.forClass(BookingNotification.class);
+    verify(bookingNotificationRepository).save(notifCaptor.capture());
+    assertThat(notifCaptor.getValue().getStatus()).isEqualTo(BookingNotification.NotificationDeliveryStatus.PENDING);
+    assertThat(notifCaptor.getValue().getTemplate()).isEqualTo("BOOKING_HELD");
+    assertThat(notifCaptor.getValue().getEventId()).matches("EVT-[A-Z0-9]{1,48}");
+
+    ArgumentCaptor<BookingHeld> eventCaptor = ArgumentCaptor.forClass(BookingHeld.class);
+    verify(eventPublisher).publishEvent(eventCaptor.capture());
+    assertThat(eventCaptor.getValue().bookingId()).isEqualTo(1001L);
+    assertThat(eventCaptor.getValue().template()).isEqualTo("BOOKING_HELD");
+    assertThat(eventCaptor.getValue().eventId()).isEqualTo(notifCaptor.getValue().getEventId());
   }
 
   @Test
-  @DisplayName("Create Booking: Gagal jika salah satu kursi sudah HELD atau BOOKED")
+  @DisplayName("Create Booking: gagal jika kursi sudah HELD dan tidak menerbitkan event maupun notifikasi")
   void createBooking_ShouldFail_WhenSeatNotAvailable() {
     User user = User.builder().id(1L).username("cust.rizal").build();
     Showtime showtime = Showtime.builder().id(10L).status(Showtime.ShowtimeStatus.SCHEDULED).build();
@@ -113,6 +137,8 @@ class BookingServiceTest {
     assertThatThrownBy(() -> bookingService.createBooking(request, "cust.rizal"))
         .isInstanceOf(BookingRuleViolationException.class)
         .hasMessageContaining("tidak tersedia");
+
+    verifyNoInteractions(bookingNotificationRepository, eventPublisher);
   }
 
   @Test

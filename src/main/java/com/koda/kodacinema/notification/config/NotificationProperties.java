@@ -11,6 +11,19 @@ import jakarta.validation.constraints.NotBlank;
 public record NotificationProperties(
     @NotBlank String baseUrl,
     @Min(1) int connectTimeoutMs,
-    @Min(1) int readTimeoutMs) {
-
+    @Min(1) int readTimeoutMs,
+    Boolean reconciliationEnabled,
+    Long reconciliationDelayMs,
+    Integer maxReconciliationAttempts) {
+  public NotificationProperties {
+    if (reconciliationEnabled == null) {
+      reconciliationEnabled = true;
+    }
+    if (reconciliationDelayMs == null || reconciliationDelayMs < 1000) {
+      reconciliationDelayMs = 30000L;
+    }
+    if (maxReconciliationAttempts == null || maxReconciliationAttempts < 1) {
+      maxReconciliationAttempts = 5;
+    }
+  }
 }

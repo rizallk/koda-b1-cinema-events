@@ -75,8 +75,16 @@ Authorization: Bearer {{nadiaToken}}
 GET {{baseUrl}}/bookings/{{bookingId}}
 Authorization: Bearer {{adminToken}}
 
-### 8b. Cek Status Notifikasi Booking (Read-only) -> 200 OK (QUEUED) atau 502 (jika status hilang)
-GET {{baseUrl}}/bookings/{{bookingId}}/notifications/EVT-42
+### 8a. Cek Catatan Notifikasi Lokal Booking (PENDING -> QUEUED / UNKNOWN) -> 200 OK
+# @name bookingNotifications
+GET {{baseUrl}}/bookings/{{bookingId}}/notifications
+Authorization: Bearer {{rizalToken}}
+
+###
+@heldEventId = {{bookingNotifications.response.body.$[0].eventId}}
+
+### 8b. Cek Status Notifikasi Booking di Provider menggunakan eventId hasil BookingHeld
+GET {{baseUrl}}/bookings/{{bookingId}}/notifications/{{heldEventId}}
 Authorization: Bearer {{rizalToken}}
 
 ### 8c. Pastikan Booking Tetap PENDING_PAYMENT
